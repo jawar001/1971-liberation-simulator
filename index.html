@@ -1,0 +1,1509 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>1971 — A Liberation Simulator</title>
+<meta name="description" content="An interactive, decision-based simulator of the 1971 Bangladesh Liberation War. Choose a role, make choices, witness consequences, and read the real history behind every path." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0a0e0c;
+    --bg-elevated: #131a16;
+    --surface: #1d2620;
+    --surface-2: #27322b;
+    --border: #2a3530;
+    --border-strong: #3a4740;
+    --text: #ece9dd;
+    --text-muted: #9aa39c;
+    --text-faint: #5d665f;
+    --accent-green: #006a4e;
+    --accent-green-soft: #1f8765;
+    --accent-red: #c8102e;
+    --accent-red-soft: #e23a55;
+    --warning: #c87a2a;
+    --danger: #a32d2d;
+    --ink: #070908;
+
+    --font-display: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+    --font-body: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 16px;
+
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.5);
+    --shadow-md: 0 8px 24px rgba(0,0,0,0.55);
+    --shadow-lg: 0 24px 64px rgba(0,0,0,0.7);
+    --glow-green: 0 0 40px rgba(0,106,78,0.35);
+    --glow-red: 0 0 40px rgba(200,16,46,0.35);
+
+    --motion-fast: 180ms cubic-bezier(.2,.8,.2,1);
+    --motion-base: 320ms cubic-bezier(.2,.8,.2,1);
+    --motion-slow: 640ms cubic-bezier(.2,.8,.2,1);
+
+    --container: 1120px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  img, svg { display: block; max-width: 100%; }
+  a { color: var(--accent-green-soft); text-decoration: none; }
+  a:hover { color: var(--text); }
+  ::selection { background: var(--accent-red); color: #fff; }
+
+  /* Atmospheric grain layer */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(200,16,46,0.06), transparent 60%),
+      radial-gradient(ellipse at 0% 100%, rgba(0,106,78,0.05), transparent 50%);
+    mix-blend-mode: screen;
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0.06;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+
+  /* ============ NAV ============ */
+  .nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    background: rgba(10,14,12,0.55);
+    border-bottom: 1px solid transparent;
+    transition: background var(--motion-base), border-color var(--motion-base);
+  }
+  .nav.scrolled {
+    background: rgba(10,14,12,0.85);
+    border-bottom-color: var(--border);
+  }
+  .nav-inner {
+    max-width: var(--container);
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    color: var(--text);
+  }
+  .brand-mark {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--accent-green);
+    position: relative;
+    box-shadow: var(--glow-green);
+  }
+  .brand-mark::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 42% 50%, var(--accent-red) 0 30%, transparent 31%);
+    border-radius: 50%;
+  }
+  .nav-links { display: flex; gap: 6px; align-items: center; }
+  .nav-links a {
+    padding: 8px 14px;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    border-radius: var(--radius-sm);
+    transition: color var(--motion-fast), background var(--motion-fast);
+  }
+  .nav-links a:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+  .nav-cta {
+    padding: 8px 16px;
+    background: var(--accent-red);
+    color: #fff !important;
+    border-radius: var(--radius-pill, 999px);
+    font-weight: 500;
+    font-size: 0.85rem;
+    letter-spacing: 0.3px;
+    box-shadow: var(--glow-red);
+    transition: transform var(--motion-fast), box-shadow var(--motion-base);
+  }
+  .nav-cta:hover { transform: translateY(-1px); }
+  .nav-toggle { display: none; }
+  @media (max-width: 720px) {
+    .nav-links a:not(.nav-cta) { display: none; }
+  }
+
+  /* ============ LAYOUT ============ */
+  section {
+    position: relative;
+    z-index: 3;
+    padding: clamp(80px, 12vw, 140px) 24px;
+  }
+  .container {
+    max-width: var(--container);
+    margin: 0 auto;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.5px;
+    margin: 0 0 0.6em;
+    color: var(--text);
+  }
+  h1 { font-size: clamp(2.6rem, 7vw, 5.2rem); }
+  h2 { font-size: clamp(2rem, 4.5vw, 3.4rem); }
+  h3 { font-size: clamp(1.4rem, 2.4vw, 1.9rem); }
+  p { color: var(--text-muted); }
+  .lede { font-size: clamp(1.05rem, 1.4vw, 1.2rem); color: var(--text-muted); max-width: 60ch; }
+  .eyebrow {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--accent-red-soft);
+    margin-bottom: 18px;
+    padding: 4px 10px;
+    border: 1px solid rgba(200,16,46,0.3);
+    border-radius: var(--radius-sm);
+    background: rgba(200,16,46,0.06);
+  }
+
+  /* ============ ENTRANCE ANIMATIONS ============ */
+  .reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 800ms cubic-bezier(.2,.8,.2,1), transform 800ms cubic-bezier(.2,.8,.2,1);
+  }
+  .reveal.in { opacity: 1; transform: none; }
+  .reveal.delay-1 { transition-delay: 100ms; }
+  .reveal.delay-2 { transition-delay: 220ms; }
+  .reveal.delay-3 { transition-delay: 340ms; }
+  .reveal.delay-4 { transition-delay: 460ms; }
+
+  @keyframes float-up {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(200,16,46,0.4); }
+    50% { box-shadow: 0 0 0 18px rgba(200,16,46,0); }
+  }
+  @keyframes flicker-in {
+    0% { opacity: 0; }
+    20% { opacity: 0.6; }
+    40% { opacity: 0.2; }
+    60% { opacity: 0.9; }
+    100% { opacity: 1; }
+  }
+  @keyframes drift {
+    from { transform: translate(0,0); }
+    to { transform: translate(-40px, -20px); }
+  }
+
+  /* ============ HERO ============ */
+  .hero {
+    min-height: 100vh;
+    padding-top: 140px;
+    padding-bottom: 80px;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+  }
+  .hero-bg svg { width: 100%; height: 100%; }
+  .hero-bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 70% 40%, rgba(200,16,46,0.18), transparent 55%),
+      linear-gradient(180deg, rgba(10,14,12,0.4) 0%, var(--bg) 92%);
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 80px;
+    align-items: center;
+  }
+  @media (max-width: 880px) { .hero-grid { grid-template-columns: 1fr; gap: 48px; } }
+  .hero-title {
+    font-style: italic;
+    font-weight: 500;
+  }
+  .hero-title .accent {
+    display: block;
+    font-style: normal;
+    font-weight: 700;
+    background: linear-gradient(120deg, var(--text) 0%, var(--accent-red-soft) 60%, var(--accent-green-soft) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hero-meta {
+    display: flex;
+    gap: 14px;
+    margin: 24px 0 8px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
+  .hero-meta span::before { content: "◆ "; color: var(--accent-red); margin-right: 4px; }
+  .cta-row {
+    display: flex;
+    gap: 14px;
+    margin-top: 36px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    appearance: none;
+    border: none;
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-size: 0.95rem;
+    letter-spacing: 0.3px;
+    padding: 14px 26px;
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    transition: transform var(--motion-fast), background var(--motion-base), border-color var(--motion-base);
+  }
+  .btn:hover { transform: translateY(-2px); border-color: var(--accent-green-soft); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent-red) 0%, #8a0a20 100%);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: var(--shadow-md), var(--glow-red);
+    animation: pulse-glow 2.6s ease-in-out infinite;
+  }
+  .btn-primary:hover {
+    background: linear-gradient(135deg, var(--accent-red-soft) 0%, var(--accent-red) 100%);
+  }
+  .btn-ghost { background: transparent; }
+
+  .hero-side {
+    position: relative;
+    aspect-ratio: 4/5;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    box-shadow: var(--shadow-lg);
+  }
+  .hero-side svg { width: 100%; height: 100%; }
+  .hero-side .caption {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    padding: 20px 22px;
+    background: linear-gradient(0deg, rgba(7,9,8,0.92), transparent);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  /* ============ CONTEXT TIMELINE ============ */
+  .context { background: linear-gradient(180deg, var(--bg) 0%, #0c1310 100%); }
+  .context-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr;
+    gap: 80px;
+    align-items: start;
+  }
+  @media (max-width: 880px) { .context-grid { grid-template-columns: 1fr; gap: 40px; } }
+  .timeline {
+    border-left: 1px solid var(--border-strong);
+    padding-left: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .tl-item {
+    position: relative;
+  }
+  .tl-item::before {
+    content: "";
+    position: absolute;
+    left: -34px;
+    top: 8px;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--accent-red);
+    box-shadow: 0 0 0 4px rgba(200,16,46,0.18);
+  }
+  .tl-date {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent-red-soft);
+  }
+  .tl-title {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    color: var(--text);
+    margin: 4px 0 6px;
+  }
+  .tl-body { color: var(--text-muted); font-size: 0.97rem; }
+
+  /* ============ SIMULATOR ============ */
+  .sim {
+    background: radial-gradient(ellipse at 50% 0%, #0c1612 0%, var(--bg) 70%);
+  }
+  .sim-shell {
+    margin-top: 48px;
+    background: linear-gradient(180deg, var(--bg-elevated) 0%, #0e1411 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    position: relative;
+  }
+  .sim-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    background: rgba(0,0,0,0.35);
+    border-bottom: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
+  .sim-dots { display: flex; gap: 6px; }
+  .sim-dot { width: 10px; height: 10px; border-radius: 50%; background: #2a3530; }
+  .sim-dot.r { background: var(--accent-red); box-shadow: 0 0 8px var(--accent-red); }
+  .sim-dot.g { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
+
+  .sim-stage {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    min-height: 540px;
+  }
+  @media (max-width: 860px) {
+    .sim-stage { grid-template-columns: 1fr; }
+  }
+  .sim-side {
+    background: rgba(0,0,0,0.25);
+    border-right: 1px solid var(--border);
+    padding: 28px 24px;
+  }
+  @media (max-width: 860px) { .sim-side { border-right: none; border-bottom: 1px solid var(--border); } }
+  .sim-label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 8px;
+  }
+  .sim-role {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    color: var(--text);
+    margin-bottom: 24px;
+    min-height: 1.5em;
+  }
+
+  .stat {
+    margin: 16px 0;
+  }
+  .stat-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+  }
+  .stat-name {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+  }
+  .stat-val {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text);
+  }
+  .stat-bar {
+    height: 6px;
+    background: rgba(255,255,255,0.05);
+    border-radius: var(--radius-pill, 999px);
+    overflow: hidden;
+  }
+  .stat-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: inherit;
+    transition: width 600ms cubic-bezier(.2,.8,.2,1), background 400ms;
+  }
+  .stat-fill.safety { background: linear-gradient(90deg, var(--accent-green), var(--accent-green-soft)); }
+  .stat-fill.resources { background: linear-gradient(90deg, var(--warning), #e2a04a); }
+  .stat-fill.morale { background: linear-gradient(90deg, var(--accent-red), var(--accent-red-soft)); }
+
+  .sim-main {
+    padding: 36px clamp(24px, 4vw, 48px);
+    display: flex;
+    flex-direction: column;
+  }
+  .scene-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 12px;
+  }
+  .scene-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
+    color: var(--text);
+    margin: 0 0 16px;
+    line-height: 1.2;
+  }
+  .scene-body {
+    color: var(--text-muted);
+    font-size: 1.02rem;
+    line-height: 1.75;
+    max-width: 60ch;
+    margin-bottom: 28px;
+  }
+  .scene-body em { color: var(--text); font-style: italic; }
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: auto;
+  }
+  .choice {
+    text-align: left;
+    appearance: none;
+    cursor: pointer;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+    font-family: var(--font-body);
+    font-size: 0.97rem;
+    line-height: 1.5;
+    transition: background var(--motion-fast), border-color var(--motion-fast), transform var(--motion-fast);
+    position: relative;
+  }
+  .choice:hover {
+    background: var(--surface-2);
+    border-color: var(--accent-green-soft);
+    transform: translateX(4px);
+  }
+  .choice .arrow {
+    color: var(--accent-red-soft);
+    font-family: var(--font-mono);
+    margin-right: 10px;
+    font-weight: 600;
+  }
+  .scene-anim { animation: float-up 600ms cubic-bezier(.2,.8,.2,1) both; }
+
+  .role-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  @media (max-width: 720px) { .role-grid { grid-template-columns: 1fr; } }
+  .role-card {
+    cursor: pointer;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 22px 20px;
+    text-align: left;
+    transition: transform var(--motion-fast), border-color var(--motion-fast), background var(--motion-fast);
+    color: var(--text);
+    appearance: none;
+    font-family: var(--font-body);
+  }
+  .role-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--accent-red-soft);
+    background: var(--surface-2);
+  }
+  .role-icon {
+    width: 44px; height: 44px;
+    border-radius: var(--radius-sm);
+    background: rgba(0,106,78,0.12);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 14px;
+    color: var(--accent-green-soft);
+  }
+  .role-name {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    margin: 0 0 4px;
+  }
+  .role-meta {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 10px;
+  }
+  .role-desc { color: var(--text-muted); font-size: 0.92rem; line-height: 1.6; }
+
+  .ending {
+    text-align: left;
+  }
+  .ending-tag {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .ending-tag.win { background: rgba(31,135,101,0.12); color: var(--accent-green-soft); border: 1px solid rgba(31,135,101,0.3); }
+  .ending-tag.bittersweet { background: rgba(200,122,42,0.12); color: var(--warning); border: 1px solid rgba(200,122,42,0.3); }
+  .ending-tag.tragic { background: rgba(163,45,45,0.15); color: var(--accent-red-soft); border: 1px solid rgba(163,45,45,0.3); }
+  .ending h3 { font-style: italic; }
+  .ending-history {
+    margin-top: 24px;
+    padding: 18px 20px;
+    border-left: 3px solid var(--accent-red);
+    background: rgba(200,16,46,0.06);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  }
+  .ending-history strong {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--accent-red-soft);
+    margin-bottom: 6px;
+  }
+  .ending-history p { color: var(--text); font-size: 0.96rem; margin: 0; }
+
+  /* ============ HISTORY ============ */
+  .history {
+    background: linear-gradient(180deg, var(--bg) 0%, #0c1310 100%);
+  }
+  .fact-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-top: 48px;
+  }
+  @media (max-width: 880px) { .fact-grid { grid-template-columns: 1fr; } }
+  .fact {
+    padding: 28px 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    transition: transform var(--motion-base), border-color var(--motion-base);
+  }
+  .fact:hover { transform: translateY(-4px); border-color: var(--accent-green-soft); }
+  .fact-num {
+    font-family: var(--font-display);
+    font-size: 2.6rem;
+    color: var(--accent-red-soft);
+    line-height: 1;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .fact-label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 12px;
+  }
+  .fact-body { color: var(--text-muted); font-size: 0.95rem; }
+
+  .quote {
+    margin-top: 64px;
+    padding: 40px clamp(24px, 4vw, 48px);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    position: relative;
+    box-shadow: var(--shadow-md);
+  }
+  .quote::before {
+    content: "\201C";
+    position: absolute;
+    top: -10px; left: 24px;
+    font-family: var(--font-display);
+    font-size: 5rem;
+    color: var(--accent-red);
+    line-height: 1;
+  }
+  .quote p {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: clamp(1.2rem, 2vw, 1.6rem);
+    color: var(--text);
+    line-height: 1.5;
+    max-width: 60ch;
+    margin: 0 0 16px;
+  }
+  .quote cite {
+    font-style: normal;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
+
+  /* ============ ABOUT / FOOTER ============ */
+  .about {
+    background: linear-gradient(180deg, #0c1310 0%, var(--bg) 100%);
+  }
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 64px;
+    align-items: start;
+  }
+  @media (max-width: 880px) { .about-grid { grid-template-columns: 1fr; } }
+  .source-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .source-list li {
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 0.92rem;
+    color: var(--text-muted);
+  }
+  .source-list strong { color: var(--text); display: block; font-family: var(--font-display); font-size: 1.1rem; margin-bottom: 4px; font-weight: 600; }
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 32px 24px;
+    text-align: center;
+    color: var(--text-faint);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    background: var(--ink);
+    position: relative;
+    z-index: 3;
+  }
+  footer .heart { color: var(--accent-red); }
+
+  /* Reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+    .scene-anim { animation: none !important; }
+    .btn-primary { animation: none !important; }
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== NAV ===================== -->
+<nav class="nav" id="nav">
+  <div class="nav-inner">
+    <a href="#top" class="brand" aria-label="1971 Liberation Simulator home">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>1971 — A Liberation Simulator</span>
+    </a>
+    <div class="nav-links">
+      <a href="#context">Context</a>
+      <a href="#simulator">Simulator</a>
+      <a href="#history">History</a>
+      <a href="#about">About</a>
+      <a href="#simulator" class="nav-cta">Begin</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ===================== HERO ===================== -->
+<section class="hero" id="top">
+  <div class="hero-bg" aria-hidden="true">
+    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1a0d0e"/>
+          <stop offset="50%" stop-color="#0e1614"/>
+          <stop offset="100%" stop-color="#0a0e0c"/>
+        </linearGradient>
+        <radialGradient id="glow" cx="0.7" cy="0.4" r="0.5">
+          <stop offset="0%" stop-color="#c8102e" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#c8102e" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="1440" height="900" fill="url(#sky)"/>
+      <rect width="1440" height="900" fill="url(#glow)"/>
+      <!-- Distant skyline silhouette -->
+      <g fill="#070908" opacity="0.92">
+        <polygon points="0,720 80,720 90,640 140,640 150,700 220,700 230,580 300,580 310,660 380,660 390,610 460,610 470,690 540,690 555,560 630,560 640,640 720,640 730,600 800,600 815,680 880,680 895,580 970,580 985,660 1060,660 1075,610 1150,610 1165,690 1240,690 1255,560 1320,560 1335,640 1440,640 1440,900 0,900"/>
+      </g>
+      <!-- Birds -->
+      <g fill="none" stroke="#5d665f" stroke-width="2" opacity="0.5">
+        <path d="M120 180 q10 -10 20 0 q10 -10 20 0"/>
+        <path d="M260 240 q8 -8 16 0 q8 -8 16 0"/>
+        <path d="M380 160 q6 -6 12 0 q6 -6 12 0"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="container">
+    <div class="hero-grid">
+      <div>
+        <span class="eyebrow reveal">An interactive history</span>
+        <h1 class="hero-title reveal delay-1">
+          A nation forged
+          <span class="accent">in nine months.</span>
+        </h1>
+        <div class="hero-meta reveal delay-2">
+          <span>March 26, 1971</span>
+          <span>December 16, 1971</span>
+        </div>
+        <p class="lede reveal delay-3">
+          Step into the Bangladesh Liberation War as a civilian, a freedom fighter, or a foreign correspondent. Every choice you make shifts safety, resources, and morale — and ends in a real moment of history.
+        </p>
+        <div class="cta-row reveal delay-4">
+          <a class="btn btn-primary" href="#simulator">Begin the Simulation →</a>
+          <a class="btn btn-ghost" href="#context">First, the context</a>
+        </div>
+      </div>
+
+      <div class="hero-side reveal delay-2" aria-hidden="true">
+        <svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1d2620"/>
+              <stop offset="100%" stop-color="#0e1411"/>
+            </linearGradient>
+            <pattern id="lines" width="2" height="2" patternUnits="userSpaceOnUse">
+              <rect width="2" height="2" fill="transparent"/>
+              <line x1="0" y1="0" x2="0" y2="2" stroke="#2a3530" stroke-width="0.4"/>
+            </pattern>
+          </defs>
+          <rect width="400" height="500" fill="url(#paper)"/>
+          <rect width="400" height="500" fill="url(#lines)" opacity="0.35"/>
+
+          <!-- Bengal Tiger silhouette / map of Bangladesh stylized -->
+          <g transform="translate(60,80)">
+            <!-- Stylized Bangladesh map outline -->
+            <path d="M40 20 Q90 0 140 20 Q180 35 220 30 Q260 50 250 100 Q260 140 240 180 Q230 230 210 270 Q200 320 170 340 Q120 360 80 340 Q40 320 30 270 Q20 220 40 180 Q30 130 40 90 Q35 50 40 20 Z"
+                  fill="none" stroke="#1f8765" stroke-width="2" opacity="0.55"/>
+            <path d="M40 20 Q90 0 140 20 Q180 35 220 30 Q260 50 250 100 Q260 140 240 180 Q230 230 210 270 Q200 320 170 340 Q120 360 80 340 Q40 320 30 270 Q20 220 40 180 Q30 130 40 90 Q35 50 40 20 Z"
+                  fill="#006a4e" opacity="0.18"/>
+            <!-- Red dot for Dhaka -->
+            <circle cx="135" cy="180" r="9" fill="#c8102e"/>
+            <circle cx="135" cy="180" r="22" fill="none" stroke="#c8102e" stroke-width="1" opacity="0.5"/>
+            <circle cx="135" cy="180" r="36" fill="none" stroke="#c8102e" stroke-width="1" opacity="0.25"/>
+            <text x="155" y="184" font-family="JetBrains Mono, monospace" font-size="11" fill="#ece9dd" letter-spacing="2">DHAKA</text>
+            <!-- Smaller marks -->
+            <circle cx="65" cy="100" r="3" fill="#1f8765"/>
+            <circle cx="200" cy="90" r="3" fill="#1f8765"/>
+            <circle cx="190" cy="260" r="3" fill="#1f8765"/>
+          </g>
+          <!-- Date stamp -->
+          <text x="30" y="450" font-family="JetBrains Mono, monospace" font-size="10" fill="#5d665f" letter-spacing="3">FILE 71-A • CONFIDENTIAL</text>
+          <text x="30" y="470" font-family="Cormorant Garamond, serif" font-style="italic" font-size="14" fill="#9aa39c">"Joy Bangla."</text>
+        </svg>
+        <div class="caption">East Pakistan → Bangladesh • 1971</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== CONTEXT ===================== -->
+<section class="context" id="context">
+  <div class="container">
+    <div class="context-grid">
+      <div>
+        <span class="eyebrow reveal">The setting</span>
+        <h2 class="reveal delay-1">A people who voted, and were answered with tanks.</h2>
+        <p class="lede reveal delay-2">
+          By December 1970, the Awami League had won a sweeping democratic majority across all of Pakistan. The ruling junta in West Pakistan refused to transfer power. On the night of March 25, 1971, Operation Searchlight began — and so did one of the swiftest, most violent independence struggles of the twentieth century.
+        </p>
+      </div>
+
+      <div class="timeline">
+        <div class="tl-item reveal">
+          <div class="tl-date">07 December 1970</div>
+          <div class="tl-title">An election ignored</div>
+          <p class="tl-body">The Awami League wins 167 of 169 East Pakistani seats — a majority across all of Pakistan. The military rulers refuse to convene parliament.</p>
+        </div>
+        <div class="tl-item reveal delay-1">
+          <div class="tl-date">25 March 1971</div>
+          <div class="tl-title">Operation Searchlight</div>
+          <p class="tl-body">The Pakistan Army moves on Dhaka after midnight: universities, intellectuals, and Hindu neighborhoods are targeted. Sheikh Mujibur Rahman is arrested.</p>
+        </div>
+        <div class="tl-item reveal delay-2">
+          <div class="tl-date">26 March 1971</div>
+          <div class="tl-title">Declaration of Independence</div>
+          <p class="tl-body">Independence is declared in Mujib's name. Across the country, a guerrilla resistance — the Mukti Bahini — begins to organize.</p>
+        </div>
+        <div class="tl-item reveal delay-3">
+          <div class="tl-date">April – November 1971</div>
+          <div class="tl-title">War, exile, witness</div>
+          <p class="tl-body">Roughly ten million refugees flee to India. The Mukti Bahini carries out sabotage and ambushes. Foreign journalists smuggle the truth out past military expulsion orders.</p>
+        </div>
+        <div class="tl-item reveal delay-4">
+          <div class="tl-date">16 December 1971</div>
+          <div class="tl-title">Victory Day</div>
+          <p class="tl-body">Pakistani forces surrender in Dhaka after Indian intervention. Bangladesh is born — at the cost of an estimated three million lives.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SIMULATOR ===================== -->
+<section class="sim" id="simulator">
+  <div class="container">
+    <span class="eyebrow reveal">The simulator</span>
+    <h2 class="reveal delay-1">Choose a life. Choose a path.</h2>
+    <p class="lede reveal delay-2">Three roles. Branching scenarios. Every decision moves a real bar — Safety, Resources, Morale — and ends in a real historical fragment. There are no perfect endings, only honest ones.</p>
+
+    <div class="sim-shell reveal delay-3">
+      <div class="sim-bar">
+        <div class="sim-dots" aria-hidden="true">
+          <span class="sim-dot r"></span>
+          <span class="sim-dot g"></span>
+          <span class="sim-dot"></span>
+        </div>
+        <div id="sim-status">SESSION • READY</div>
+        <button class="btn btn-ghost" id="restart-btn" type="button" style="padding:6px 14px; font-size:0.78rem; letter-spacing:0.18em; text-transform:uppercase;">Restart</button>
+      </div>
+
+      <div class="sim-stage">
+        <aside class="sim-side">
+          <div class="sim-label">Role</div>
+          <div class="sim-role" id="ui-role">— not yet chosen —</div>
+
+          <div class="stat">
+            <div class="stat-head"><span class="stat-name">Safety</span><span class="stat-val" id="ui-safety">—</span></div>
+            <div class="stat-bar"><div class="stat-fill safety" id="bar-safety"></div></div>
+          </div>
+          <div class="stat">
+            <div class="stat-head"><span class="stat-name">Resources</span><span class="stat-val" id="ui-resources">—</span></div>
+            <div class="stat-bar"><div class="stat-fill resources" id="bar-resources"></div></div>
+          </div>
+          <div class="stat">
+            <div class="stat-head"><span class="stat-name">Morale</span><span class="stat-val" id="ui-morale">—</span></div>
+            <div class="stat-bar"><div class="stat-fill morale" id="bar-morale"></div></div>
+          </div>
+
+          <div class="sim-label" style="margin-top:28px;">Path</div>
+          <div id="ui-path" style="font-family:var(--font-mono); font-size:0.78rem; color:var(--text-muted); line-height:1.7; word-break:break-all;">awaiting input…</div>
+        </aside>
+
+        <div class="sim-main" id="sim-main">
+          <!-- Dynamic content injected here -->
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== HISTORY ===================== -->
+<section class="history" id="history">
+  <div class="container">
+    <span class="eyebrow reveal">Beyond the simulation</span>
+    <h2 class="reveal delay-1">Numbers that should not feel like numbers.</h2>
+    <p class="lede reveal delay-2">The simulator condenses nine months into minutes. The reality was longer, messier, and immeasurably heavier. A few figures historians broadly agree on:</p>
+
+    <div class="fact-grid">
+      <div class="fact reveal">
+        <div class="fact-num">9</div>
+        <div class="fact-label">Months of war</div>
+        <p class="fact-body">From the night of Operation Searchlight on 25 March 1971 to the surrender at Ramna Race Course on 16 December 1971.</p>
+      </div>
+      <div class="fact reveal delay-1">
+        <div class="fact-num">~10M</div>
+        <div class="fact-label">Refugees</div>
+        <p class="fact-body">An estimated ten million Bengalis fled across the border into India — one of the largest single displacements of the twentieth century.</p>
+      </div>
+      <div class="fact reveal delay-2">
+        <div class="fact-num">~3M</div>
+        <div class="fact-label">Lives lost</div>
+        <p class="fact-body">Bangladesh's official estimate of those killed in the war and the systematic violence that accompanied it. Other estimates vary widely; all are devastating.</p>
+      </div>
+    </div>
+
+    <div class="quote reveal delay-3">
+      <p>"The people of East Bengal are being killed by the army of Pakistan. The dead include not only the poor and the unknown… but also professors, doctors, students, and journalists."</p>
+      <cite>— Anthony Mascarenhas, "Genocide", The Sunday Times, 13 June 1971</cite>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ABOUT ===================== -->
+<section class="about" id="about">
+  <div class="container">
+    <div class="about-grid">
+      <div>
+        <span class="eyebrow reveal">About this project</span>
+        <h2 class="reveal delay-1">Why a simulator?</h2>
+        <p class="reveal delay-2" style="font-size:1.05rem;">
+          History textbooks tell you that something happened. They rarely make you feel what it would have meant to be there — to weigh a child's life against a curfew, to pass a message under a tea-stall awning, to mail a roll of film to London while the airport shut.
+        </p>
+        <p class="reveal delay-3">
+          This project is a small attempt to bridge that gap. It pairs interactive choice with verified historical context, so that every ending — even the painful ones — connects to something that actually occurred. It is not a game. It is a way of remembering.
+        </p>
+        <p class="reveal delay-4" style="color:var(--text-faint); font-size:0.9rem; margin-top:24px;">
+          Built with HTML, CSS, and vanilla JavaScript. Scenario data is JSON. No external dependencies beyond Google Fonts.
+        </p>
+        <div class="reveal delay-4" style="margin-top:28px; padding:18px 20px; border:1px solid var(--border); border-left:3px solid var(--accent-green); border-radius:0 var(--radius-md) var(--radius-md) 0; background:rgba(0,106,78,0.06);">
+          <div style="font-family:var(--font-mono); font-size:0.72rem; letter-spacing:0.22em; text-transform:uppercase; color:var(--accent-green-soft); margin-bottom:6px;">Created by</div>
+          <div style="font-family:var(--font-display); font-size:1.4rem; color:var(--text); font-weight:600;">Shahajada Jawar</div>
+        </div>
+      </div>
+
+      <div>
+        <span class="eyebrow reveal">Sources & further reading</span>
+        <ul class="source-list">
+          <li class="reveal delay-1"><strong>The Blood Telegram</strong>Gary J. Bass — Archer Blood and the cabling of dissent from the U.S. Consulate in Dhaka.</li>
+          <li class="reveal delay-2"><strong>"Genocide"</strong>Anthony Mascarenhas, The Sunday Times, 13 June 1971.</li>
+          <li class="reveal delay-3"><strong>A Golden Age</strong>Tahmima Anam — fiction grounded in the lives of ordinary Bengalis through 1971.</li>
+          <li class="reveal delay-4"><strong>Liberation War Museum</strong>Dhaka — primary documents, photography, oral histories.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Made with <span class="heart">◆</span> by Shahajada Jawar &nbsp;•&nbsp; A student history project &nbsp;•&nbsp; 1971 — 16 December — Joy Bangla
+</footer>
+
+<!-- ===================== SCRIPT ===================== -->
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Nav scrolled state ----------
+  var nav = document.getElementById('nav');
+  function onScroll() {
+    if (window.scrollY > 24) nav.classList.add('scrolled');
+    else nav.classList.remove('scrolled');
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // ---------- Reveal on scroll ----------
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduced && 'IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
+  } else {
+    document.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('in'); });
+  }
+
+  // ---------- Smooth scroll fallback for older browsers ----------
+  document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      var id = a.getAttribute('href');
+      if (id.length > 1) {
+        var target = document.querySelector(id);
+        if (target) {
+          e.preventDefault();
+          target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+        }
+      }
+    });
+  });
+
+  // ===================================================================
+  // SCENARIO DATA — JSON-shaped branching tree
+  // Each node: { id, title, eyebrow, body, choices: [{label, effects:{safety,resources,morale}, next}] }
+  // Endings: { ending: true, tag, title, body, history }
+  // ===================================================================
+  var ROLES = {
+    civilian: {
+      name: "Rumana — a student in Dhaka",
+      meta: "March 25, 1971 • Dhaka University area",
+      desc: "You live in a quiet street near the university. Tonight the lights have gone out and the sky to the south is the wrong color.",
+      icon: 'house',
+      start: "civ_1",
+      stats: { safety: 70, resources: 60, morale: 65 }
+    },
+    fighter: {
+      name: "Anwar — Mukti Bahini, Sector 2",
+      meta: "August 1971 • Tripura border camps",
+      desc: "You were a college runner before you became a guerrilla. Tonight Major Khaled Mosharraf hands you orders sealed with wax.",
+      icon: 'rifle',
+      start: "fig_1",
+      stats: { safety: 50, resources: 55, morale: 75 }
+    },
+    journalist: {
+      name: "Margaret — foreign correspondent",
+      meta: "April 1971 • Hotel Intercontinental, Dhaka",
+      desc: "You arrived on a guided press tour. The army has just announced that all foreign journalists must leave by morning.",
+      icon: 'pen',
+      start: "jou_1",
+      stats: { safety: 75, resources: 70, morale: 60 }
+    }
+  };
+
+  var SCENES = {
+    // ============ CIVILIAN ============
+    civ_1: {
+      eyebrow: "Scene 1 • 11:47 PM",
+      title: "The lights go out across Dhaka.",
+      body: "A low rumble — tracked, mechanical — moves up the road from the cantonment. Someone outside is screaming a name. Your younger brother is asleep. Your father is whispering on the phone, in Bengali too fast for you to follow. <em>What do you do?</em>",
+      choices: [
+        { label: "Wake your brother and slip into the basement.", effects: { safety: +10, resources: -5, morale: -5 }, next: "civ_2a" },
+        { label: "Go upstairs to the roof to see what is happening.", effects: { safety: -25, resources: 0, morale: -10 }, next: "civ_2b" },
+        { label: "Run to the neighbor's — they have an old woman alone.", effects: { safety: -15, resources: -5, morale: +15 }, next: "civ_2c" }
+      ]
+    },
+    civ_2a: {
+      eyebrow: "Scene 2 • Past midnight",
+      title: "The basement smells like kerosene and old paper.",
+      body: "You have a single oil lamp. Above you the house shakes twice as something detonates near campus. Your brother asks if it is thunder. You lie. Hours pass. By dawn you must decide: stay hidden, or move while the streets are quiet?",
+      choices: [
+        { label: "Stay. Walls have kept families safer than streets tonight.", effects: { safety: +15, resources: -10, morale: -10 }, next: "civ_3a" },
+        { label: "Slip out at first light, head for relatives in the countryside.", effects: { safety: -20, resources: -10, morale: +5 }, next: "civ_3b" }
+      ]
+    },
+    civ_2b: {
+      eyebrow: "Scene 2 • 12:09 AM",
+      title: "From the roof you can see the university burning.",
+      body: "Tracer fire arcs over the science buildings. You can hear, faintly, the pop of small arms from the direction of the Hindu quarter. A neighbor on the next roof signals at you frantically — <em>get down</em>. A jeep turns onto your street.",
+      choices: [
+        { label: "Drop flat, crawl back inside, lock everything.", effects: { safety: +5, resources: 0, morale: -15 }, next: "civ_3a" },
+        { label: "Memorize what you see. You are a witness now.", effects: { safety: -15, resources: 0, morale: +10 }, next: "civ_3c" }
+      ]
+    },
+    civ_2c: {
+      eyebrow: "Scene 2 • 12:30 AM",
+      title: "Aunty Hosne sits in her dark drawing room.",
+      body: "She refuses to leave. <em>\"My husband died in this room. I will too, if I must.\"</em> You hear boots on the next street. A girl's voice — maybe twelve — pleads from somewhere outside. You have a heavy shawl, a torch, and a back door onto the alley.",
+      choices: [
+        { label: "Bring the girl inside. Hide both of them in the pantry.", effects: { safety: -20, resources: -10, morale: +20 }, next: "civ_3c" },
+        { label: "Do not open the door. You cannot save everyone.", effects: { safety: +10, resources: 0, morale: -25 }, next: "civ_3a" }
+      ]
+    },
+    civ_3a: {
+      eyebrow: "Scene 3 • Two days later",
+      title: "Your street is quiet in a way streets should not be.",
+      body: "Two houses down, the door has been kicked in. Word reaches you that the trains are stopped and that the army is checking IDs at every junction. Your father has decided the family must move — but the only safe direction is west, toward the border. It is roughly two hundred kilometers on foot.",
+      choices: [
+        { label: "Go. Refugees are at least a category the world is starting to see.", effects: { safety: -10, resources: -25, morale: +10 }, next: "end_civ_refugee" },
+        { label: "Stay. You will not abandon the city, even quietly.", effects: { safety: -15, resources: -10, morale: -5 }, next: "end_civ_stay" }
+      ]
+    },
+    civ_3b: {
+      eyebrow: "Scene 3 • 5:40 AM",
+      title: "Mist on the road to Manikganj.",
+      body: "The rickshaw man is a stranger but he refuses to take money. <em>\"My son is in the resistance,\"</em> he says. At a bend you reach a checkpoint. Two soldiers, very young, look bored and frightened in equal measure. Your father has sewn money into the lining of your bag.",
+      choices: [
+        { label: "Stay quiet. Let your father do the talking.", effects: { safety: +5, resources: -10, morale: 0 }, next: "end_civ_refugee" },
+        { label: "Speak up in Urdu. You learned it well in school.", effects: { safety: +15, resources: -5, morale: -10 }, next: "end_civ_refugee" }
+      ]
+    },
+    civ_3c: {
+      eyebrow: "Scene 3 • Dawn",
+      title: "Three of you in a pantry the size of a wardrobe.",
+      body: "The girl's name is Asha. She has not stopped trembling. By the time the sun comes up properly, the immediate violence has moved elsewhere — but the city is occupied now, and your house has become a way-station. People begin arriving who need to disappear. You did not plan to run a safe house.",
+      choices: [
+        { label: "Run it anyway. Quietly, carefully, for as long as you can.", effects: { safety: -15, resources: -20, morale: +30 }, next: "end_civ_helper" },
+        { label: "It is too dangerous. Send Asha onward and lock the door.", effects: { safety: +15, resources: 0, morale: -25 }, next: "end_civ_stay" }
+      ]
+    },
+
+    // ============ FIGHTER ============
+    fig_1: {
+      eyebrow: "Scene 1 • Border camp, after dark",
+      title: "Orders, sealed in wax.",
+      body: "A bridge on the Comilla road. A supply convoy crosses it twice a week. Your squad of six is to disable it. Major Mosharraf hands you the choice of method — and the responsibility for what comes after. <em>What do you propose?</em>",
+      choices: [
+        { label: "Night sabotage: plant charges, slip away before dawn.", effects: { safety: +5, resources: -15, morale: +5 }, next: "fig_2a" },
+        { label: "Daylight ambush: hit the convoy itself, not the bridge.", effects: { safety: -25, resources: +10, morale: +15 }, next: "fig_2b" },
+        { label: "Decline. Call for more intelligence before risking lives.", effects: { safety: +20, resources: -5, morale: -25 }, next: "fig_2c" }
+      ]
+    },
+    fig_2a: {
+      eyebrow: "Scene 2 • The bridge",
+      title: "Wet rope, wet wires, wet hands.",
+      body: "You move on the bridge at 2 AM. The river is loud, which helps. Halfway through, a sentry walks out onto the span with a flashlight. He is humming something. He is younger than you. Your second-in-command looks at you for a signal.",
+      choices: [
+        { label: "Silent — knife. The mission is bigger than one boy.", effects: { safety: +5, resources: 0, morale: -20 }, next: "fig_3a" },
+        { label: "Wait. He may turn back. You have time.", effects: { safety: -15, resources: 0, morale: +10 }, next: "fig_3b" }
+      ]
+    },
+    fig_2b: {
+      eyebrow: "Scene 2 • The road",
+      title: "Three trucks coming around the bend.",
+      body: "You catch the convoy at a culvert. Your two RPGs and four rifles are not enough for a real engagement, but enough for confusion. The first truck takes the rocket and flips. The second stops. The third begins reversing — and you see, far back, a fourth vehicle you did not know about.",
+      choices: [
+        { label: "Disengage now. You have made your point.", effects: { safety: +20, resources: +15, morale: +5 }, next: "fig_3b" },
+        { label: "Press the attack. The fourth vehicle will radio for help.", effects: { safety: -30, resources: +20, morale: -10 }, next: "fig_3a" }
+      ]
+    },
+    fig_2c: {
+      eyebrow: "Scene 2 • Camp, the next morning",
+      title: "Major Mosharraf does not raise his voice.",
+      body: "<em>\"You were given an order, not an opinion.\"</em> He reassigns your squad to a different commander — one with a reputation for losing more men than he saves. Two of your fighters ask, quietly, if they can stay with you anyway. The rest will not look at you.",
+      choices: [
+        { label: "Take the demotion. Stay with the men who trust you.", effects: { safety: +10, resources: -10, morale: -15 }, next: "end_fig_demoted" },
+        { label: "Volunteer for the next, harder mission to prove yourself.", effects: { safety: -25, resources: 0, morale: +15 }, next: "fig_3a" }
+      ]
+    },
+    fig_3a: {
+      eyebrow: "Scene 3 • Aftermath",
+      title: "Ringing ears, a count of who came back.",
+      body: "Two of your six did not. One is wounded. The bridge — or the convoy — is destroyed. Word travels fast: the operation worked. Word travels faster than that, too: the army is conducting reprisals in the nearest village.",
+      choices: [
+        { label: "Move the squad to the village. Cover the retreat of civilians.", effects: { safety: -25, resources: -15, morale: +25 }, next: "end_fig_hero" },
+        { label: "Withdraw to camp. You cannot save the village by dying in it.", effects: { safety: +15, resources: -5, morale: -20 }, next: "end_fig_survived" }
+      ]
+    },
+    fig_3b: {
+      eyebrow: "Scene 3 • Three days later",
+      title: "The intelligence you waited for arrives.",
+      body: "It turns out the convoy was carrying not just supplies but also a senior officer. Your patience cost the resistance a chance you will not get again. But you also did not bury anyone this week. Your squad still calls you commander. The next mission is already on the table.",
+      choices: [
+        { label: "Take it. Cleanly. The lesson was about preparation, not nerve.", effects: { safety: +5, resources: +5, morale: +15 }, next: "end_fig_survived" },
+        { label: "Ask to be reassigned to training new recruits.", effects: { safety: +25, resources: 0, morale: -10 }, next: "end_fig_trainer" }
+      ]
+    },
+
+    // ============ JOURNALIST ============
+    jou_1: {
+      eyebrow: "Scene 1 • Hotel Intercontinental, lobby",
+      title: "An army officer, polite, with your departure papers.",
+      body: "<em>\"For your own safety, ma'am.\"</em> Your driver, Karim, has been beaten in the back alley and will not say by whom. Your camera bag holds three rolls of film, two of them taken in places you were not supposed to be. The next press flight leaves in eleven hours.",
+      choices: [
+        { label: "Take the flight. Get the film out. That is the assignment.", effects: { safety: +20, resources: 0, morale: -15 }, next: "jou_2a" },
+        { label: "Refuse the order. Stay with Karim, find what is happening.", effects: { safety: -25, resources: -10, morale: +20 }, next: "jou_2b" },
+        { label: "Hand the film to a fellow reporter; you stay, they go.", effects: { safety: -10, resources: -10, morale: +10 }, next: "jou_2c" }
+      ]
+    },
+    jou_2a: {
+      eyebrow: "Scene 2 • Tejgaon airport",
+      title: "Customs officers want every roll of film.",
+      body: "You expected this. You have decoy rolls in your bag and the real ones taped against your ribs under a heavy blouse. The officer is thorough but tired. A second officer, younger, watches you with more interest than you would like.",
+      choices: [
+        { label: "Stay calm. Let them confiscate the decoys.", effects: { safety: +15, resources: -10, morale: +15 }, next: "end_jou_truth" },
+        { label: "Offer the decoys without prompting — too eager.", effects: { safety: -20, resources: -15, morale: -10 }, next: "end_jou_caught" }
+      ]
+    },
+    jou_2b: {
+      eyebrow: "Scene 2 • A safe house in Old Dhaka",
+      title: "Karim's cousin runs a press for wedding cards.",
+      body: "He also, it turns out, prints leaflets at night. You spend a week in a back room you cannot leave, listening to a transistor radio for All India Radio bulletins. You have a typewriter, paper, and a story no foreign editor has yet been allowed to file.",
+      choices: [
+        { label: "Write everything. Smuggle the manuscript out via the diplomatic bag.", effects: { safety: -15, resources: -20, morale: +25 }, next: "end_jou_truth" },
+        { label: "Wait. The story will be safer to tell from London.", effects: { safety: +20, resources: -5, morale: -15 }, next: "end_jou_silent" }
+      ]
+    },
+    jou_2c: {
+      eyebrow: "Scene 2 • A handoff in the hotel bar",
+      title: "He is from Reuters, and he is afraid.",
+      body: "He takes the rolls. He looks at you for a long time. <em>\"Are you sure?\"</em> You are not sure. But you stay. Over the next ten days you record interviews you will not publish for years — with a doctor, with a refugee, with a young man who will not give his name.",
+      choices: [
+        { label: "Stay underground until the war ends. Bear witness.", effects: { safety: -30, resources: -15, morale: +30 }, next: "end_jou_witness" },
+        { label: "Leave on the next plane. You have done enough.", effects: { safety: +15, resources: -10, morale: -5 }, next: "end_jou_truth" }
+      ]
+    },
+
+    // ============ ENDINGS ============
+    end_civ_refugee: {
+      ending: true, tag: "bittersweet",
+      title: "You become one of ten million.",
+      body: "The walk takes seventeen days. You cross the border at Petrapole in monsoon rain, with a tin trunk and your brother on your hip. A camp official writes your family on a list. You will spend the rest of the war in West Bengal — sleeping in a school hall, helping younger children learn to read in Bengali so they do not forget. You return in January 1972, to a country that has a name now.",
+      history: "By December 1971, an estimated ten million refugees had crossed into India — one of the largest displacements in modern history. Camps stretched along the entire eastern border; many refugees would not return until well after Victory Day."
+    },
+    end_civ_stay: {
+      ending: true, tag: "tragic",
+      title: "Dhaka is a city you no longer recognize.",
+      body: "You survive — though survival begins to feel like the wrong word. The university, where you were supposed to begin your second year, is closed. The professor who taught you Tagore is dead. You learn to walk a different way to the market, to keep your eyes down, to never speak of certain neighbors. When the city is liberated in December, you do not cry. You sit on the roof and watch the smoke and try to remember who you were in March.",
+      history: "On the night of 25–26 March 1971, Operation Searchlight specifically targeted Dhaka University. Hundreds of students and faculty were killed. Among the dead were celebrated scholars whose names are now read aloud each year at memorial gatherings."
+    },
+    end_civ_helper: {
+      ending: true, tag: "win",
+      title: "Your house keeps a quiet ledger of lives.",
+      body: "Forty-three people pass through your pantry between April and November. Some you remember by face, some by the small things they leave — a comb, a single earring, a child's drawing of a cow. Your father is arrested in October and comes back changed. After the war, you do not talk about what you did. The neighbors guess; the survivors write letters. Decades later, one of them — Asha, now a doctor — will name a clinic after your mother.",
+      history: "Throughout 1971, ordinary Bengali families ran informal safe houses and underground networks at enormous personal risk. Many of these stories were never officially recorded; they survive in family memory and in the testimony collected by the Liberation War Museum in Dhaka."
+    },
+    end_fig_hero: {
+      ending: true, tag: "bittersweet",
+      title: "Your name is read out, much later, at a memorial.",
+      body: "You hold the flank long enough for most of the village to scatter into the fields. You do not hold it long enough to leave with them. The men who survive will tell the story, with small embellishments, for the rest of their lives. Your photograph — taken before the war, in a college cricket sweater — hangs in a small museum in Comilla. Your mother visits once a year and never speaks on the way home.",
+      history: "The Mukti Bahini ('liberation force') comprised roughly 100,000 fighters by late 1971, organized into eleven sectors under exiled Bengali military officers. Sector commanders such as Major Khaled Mosharraf became national figures; thousands of fighters did not survive to be remembered by name."
+    },
+    end_fig_survived: {
+      ending: true, tag: "win",
+      title: "On 16 December, you are still alive to see the surrender.",
+      body: "You watch from the back of a truck as Lieutenant General A.A.K. Niazi signs the Instrument of Surrender at Ramna Race Course in Dhaka. Around you, men you fought beside are weeping openly. You are very tired. The country you helped to make does not yet know what it wants to be. You will spend the next forty years finding out alongside it.",
+      history: "On 16 December 1971, Pakistani forces in the East formally surrendered to the joint command of the Indian Army and the Mukti Bahini. Approximately 93,000 personnel were taken into custody — the largest surrender of military forces since the Second World War. Bangladesh marks the date as Victory Day."
+    },
+    end_fig_trainer: {
+      ending: true, tag: "win",
+      title: "You teach the next ones what nearly cost you yours.",
+      body: "The training camp is in a tea estate across the border. You drill nineteen-year-olds in the rain. Some of them are smarter than you. Some of them are braver. Most of them go on to fight in the final push of November and December. You do not return to the field yourself. After the war you become a schoolteacher. You never tell your students about the bridge.",
+      history: "Indian states bordering East Pakistan — particularly West Bengal, Tripura, and Meghalaya — hosted Mukti Bahini training camps throughout 1971. Indian Army officers, including Major General B.N. Sarkar, helped coordinate training for tens of thousands of Bengali volunteers."
+    },
+    end_fig_demoted: {
+      ending: true, tag: "tragic",
+      title: "You spend the war in a logistics unit you did not choose.",
+      body: "Crates of medical supplies. Lists of names. A radio that crackles with bad news from sectors you used to envy. Two of your former squad write to you from the front. One stops writing in October. You serve out the war honorably and quietly. After 1971 nobody asks what you did, and you do not volunteer. You promised yourself, that morning in the Major's tent, that you would not lie about war. You have, mostly, kept that promise.",
+      history: "Mukti Bahini operations relied heavily on logistics, communications, and medical units operating out of border camps. These roles were less celebrated than frontline sector operations but were essential to sustaining a guerrilla campaign that lasted nine months."
+    },
+    end_jou_truth: {
+      ending: true, tag: "win",
+      title: "Your story runs on the front page.",
+      body: "London prints what Dhaka could not. The photographs reach New York within a week, Paris within ten days. International pressure begins, slowly, to shift. You will receive a prize for the work, in a hotel ballroom that feels obscene. You give the cheque to a refugee relief fund and ask them not to use your name. The film of a particular street in Old Dhaka, you will keep — but you will not look at it for thirty years.",
+      history: "Anthony Mascarenhas's June 1971 Sunday Times article 'Genocide' — written after he was smuggled out of East Pakistan — is widely credited with shifting global opinion about the war. His reporting helped move international governments, particularly India's, toward decisive intervention."
+    },
+    end_jou_witness: {
+      ending: true, tag: "bittersweet",
+      title: "You become a witness more than a writer.",
+      body: "The interviews fill seventeen notebooks. You will publish a few of them, decades later, as oral history. Most you keep private at the request of the people who told them to you. You stay in Dhaka through the war and walk through the surrender with a translator and no press pass. Years later, Bengali historians will quote your tapes in academic papers. You will, by then, be teaching in a small college in Vermont, and you will not give interviews about it.",
+      history: "A handful of foreign journalists and diplomats — most famously U.S. Consul General Archer Blood, whose 'Blood Telegram' protested American policy — chose to document the events of 1971 at significant personal cost. Their primary records remain crucial to the historical understanding of the war."
+    },
+    end_jou_silent: {
+      ending: true, tag: "tragic",
+      title: "You wait too long.",
+      body: "By the time you reach London, the story has been told — by someone braver and faster. Your editor is gentle about it. <em>\"Next one,\"</em> she says. You take an assignment in Beirut three months later and do not return to South Asia for fifteen years. When you finally do, you stand at the Liberation War Museum in Dhaka and read the names on the wall, and you understand exactly which week of your career you would trade for any other.",
+      history: "Press access to East Pakistan was severely restricted in 1971; foreign correspondents who hesitated to publish often lost the chance entirely. The information vacuum was a deliberate strategy by the West Pakistani military government and was only partially broken by reporters who took significant risks."
+    },
+    end_jou_caught: {
+      ending: true, tag: "tragic",
+      title: "The film is found taped to your ribs.",
+      body: "You are detained for nine days in a room with no window, then deported with a stamp in your passport that will follow you for years. The film is destroyed. The story is not told — at least, not by you, and not yet. You will spend the rest of your career writing about other wars, and you will be very good at it. But on certain nights you will think about Karim, and about a roll of film, and about the difference between cleverness and luck.",
+      history: "Foreign journalists in 1971 risked detention, deportation, and worse. Several had film and notes destroyed at airports; some local stringers paid with their lives. The fact that the story of 1971 reached the world at all is owed to a small number of reporters who succeeded against the odds."
+    }
+  };
+
+  // ===================================================================
+  // RENDERER
+  // ===================================================================
+  var state = {
+    role: null,
+    stats: { safety: 0, resources: 0, morale: 0 },
+    path: []
+  };
+
+  var main = document.getElementById('sim-main');
+  var ui = {
+    role: document.getElementById('ui-role'),
+    safety: document.getElementById('ui-safety'),
+    resources: document.getElementById('ui-resources'),
+    morale: document.getElementById('ui-morale'),
+    barSafety: document.getElementById('bar-safety'),
+    barResources: document.getElementById('bar-resources'),
+    barMorale: document.getElementById('bar-morale'),
+    path: document.getElementById('ui-path'),
+    status: document.getElementById('sim-status')
+  };
+
+  function clamp(n) { return Math.max(0, Math.min(100, n)); }
+
+  function renderStats() {
+    var s = state.stats;
+    ui.safety.textContent = state.role ? s.safety : '—';
+    ui.resources.textContent = state.role ? s.resources : '—';
+    ui.morale.textContent = state.role ? s.morale : '—';
+    ui.barSafety.style.width = (state.role ? s.safety : 0) + '%';
+    ui.barResources.style.width = (state.role ? s.resources : 0) + '%';
+    ui.barMorale.style.width = (state.role ? s.morale : 0) + '%';
+  }
+
+  function renderPath() {
+    ui.path.textContent = state.path.length ? state.path.join(' → ') : 'awaiting input…';
+  }
+
+  function setStatus(text) { ui.status.textContent = 'SESSION • ' + text; }
+
+  function renderRoleSelect() {
+    state.role = null;
+    state.stats = { safety: 0, resources: 0, morale: 0 };
+    state.path = [];
+    ui.role.textContent = '— not yet chosen —';
+    renderStats(); renderPath(); setStatus('CHOOSE A ROLE');
+
+    var html = '<div class="scene-anim">' +
+      '<div class="scene-eyebrow">Step 01 • Role selection</div>' +
+      '<h3 class="scene-title">Three lives in 1971. Pick one.</h3>' +
+      '<p class="scene-body">Each role enters the war at a different moment, with different starting odds. None of them have an easy path — but each one carries a piece of what really happened.</p>' +
+      '<div class="role-grid">';
+
+    Object.keys(ROLES).forEach(function (key) {
+      var r = ROLES[key];
+      html += '<button class="role-card" data-role="' + key + '" type="button">' +
+        '<div class="role-icon" aria-hidden="true">' + iconSvg(r.icon) + '</div>' +
+        '<div class="role-meta">' + r.meta + '</div>' +
+        '<h4 class="role-name">' + r.name + '</h4>' +
+        '<p class="role-desc">' + r.desc + '</p>' +
+        '</button>';
+    });
+
+    html += '</div></div>';
+    main.innerHTML = html;
+
+    main.querySelectorAll('.role-card').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        startRole(btn.getAttribute('data-role'));
+      });
+    });
+  }
+
+  function iconSvg(kind) {
+    if (kind === 'house') return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>';
+    if (kind === 'rifle') return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l14-14"/><path d="M14 6l4 4"/><path d="M5 19l3-3"/><path d="M2 22l4-4"/></svg>';
+    if (kind === 'pen') return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6L8 22H2v-6z"/><path d="M13 5l6 6"/></svg>';
+    return '';
+  }
+
+  function startRole(key) {
+    var r = ROLES[key];
+    state.role = key;
+    state.stats = Object.assign({}, r.stats);
+    state.path = [r.name.split(' — ')[0]];
+    ui.role.textContent = r.name;
+    setStatus('IN PROGRESS');
+    renderStats(); renderPath();
+    renderScene(r.start);
+    // smooth-scroll the simulator into view a bit
+    document.getElementById('simulator').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  function renderScene(id) {
+    var node = SCENES[id];
+    if (!node) {
+      main.innerHTML = '<p>Scene not found.</p>';
+      return;
+    }
+    if (node.ending) {
+      renderEnding(node);
+      return;
+    }
+    var html = '<div class="scene-anim">' +
+      '<div class="scene-eyebrow">' + node.eyebrow + '</div>' +
+      '<h3 class="scene-title">' + node.title + '</h3>' +
+      '<div class="scene-body">' + node.body + '</div>' +
+      '<div class="choices">';
+    node.choices.forEach(function (c, i) {
+      var letter = String.fromCharCode(65 + i);
+      html += '<button class="choice" type="button" data-next="' + c.next + '" data-idx="' + i + '">' +
+        '<span class="arrow">' + letter + '</span>' + c.label +
+        '</button>';
+    });
+    html += '</div></div>';
+    main.innerHTML = html;
+
+    main.querySelectorAll('.choice').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var idx = parseInt(btn.getAttribute('data-idx'), 10);
+        var c = node.choices[idx];
+        applyEffects(c.effects);
+        state.path.push(String.fromCharCode(65 + idx));
+        renderPath();
+        renderScene(c.next);
+      });
+    });
+  }
+
+  function applyEffects(eff) {
+    if (!eff) return;
+    if (typeof eff.safety === 'number') state.stats.safety = clamp(state.stats.safety + eff.safety);
+    if (typeof eff.resources === 'number') state.stats.resources = clamp(state.stats.resources + eff.resources);
+    if (typeof eff.morale === 'number') state.stats.morale = clamp(state.stats.morale + eff.morale);
+    renderStats();
+  }
+
+  function renderEnding(node) {
+    setStatus('ENDING REACHED');
+    var tagClass = 'ending-tag ' + (node.tag || 'bittersweet');
+    var tagLabel = node.tag === 'win' ? 'A path through' : node.tag === 'tragic' ? 'A heavy ending' : 'A bittersweet ending';
+    var html = '<div class="scene-anim ending">' +
+      '<span class="' + tagClass + '">' + tagLabel + '</span>' +
+      '<h3 class="scene-title">' + node.title + '</h3>' +
+      '<div class="scene-body">' + node.body + '</div>' +
+      '<div class="ending-history">' +
+        '<strong>The real history</strong>' +
+        '<p>' + node.history + '</p>' +
+      '</div>' +
+      '<div class="choices" style="margin-top:24px;">' +
+        '<button class="choice" type="button" id="play-again"><span class="arrow">↺</span>Try a different path</button>' +
+        '<button class="choice" type="button" id="see-history"><span class="arrow">▼</span>Read more about 1971</button>' +
+      '</div>' +
+    '</div>';
+    main.innerHTML = html;
+    document.getElementById('play-again').addEventListener('click', renderRoleSelect);
+    document.getElementById('see-history').addEventListener('click', function () {
+      document.getElementById('history').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+    });
+  }
+
+  // Restart button
+  document.getElementById('restart-btn').addEventListener('click', renderRoleSelect);
+
+  // Initial render
+  renderRoleSelect();
+})();
+</script>
+
+</body>
+</html>

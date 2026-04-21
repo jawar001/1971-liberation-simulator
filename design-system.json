@@ -1,0 +1,56 @@
+{
+  "name": "1971 Liberation — Cinematic Dark",
+  "mood": "Cinematic, somber, reverent, archival",
+  "colors": {
+    "bg": "#0a0e0c",
+    "bg-elevated": "#131a16",
+    "surface": "#1d2620",
+    "surface-2": "#27322b",
+    "border": "#2a3530",
+    "border-strong": "#3a4740",
+    "text": "#ece9dd",
+    "text-muted": "#9aa39c",
+    "text-faint": "#5d665f",
+    "accent-green": "#006a4e",
+    "accent-green-soft": "#1f8765",
+    "accent-red": "#c8102e",
+    "accent-red-soft": "#e23a55",
+    "warning": "#c87a2a",
+    "danger": "#a32d2d",
+    "ink": "#070908"
+  },
+  "fonts": {
+    "display": "'Cormorant Garamond', 'Playfair Display', Georgia, serif",
+    "body": "'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+    "mono": "'JetBrains Mono', 'Courier New', monospace"
+  },
+  "scale": {
+    "xs": "0.25rem",
+    "sm": "0.5rem",
+    "md": "0.75rem",
+    "base": "1rem",
+    "lg": "1.5rem",
+    "xl": "2rem",
+    "2xl": "3rem",
+    "3xl": "4rem",
+    "4xl": "6rem"
+  },
+  "radius": {
+    "sm": "4px",
+    "md": "8px",
+    "lg": "16px",
+    "pill": "9999px"
+  },
+  "shadow": {
+    "sm": "0 1px 2px rgba(0,0,0,0.5)",
+    "md": "0 8px 24px rgba(0,0,0,0.55)",
+    "lg": "0 24px 64px rgba(0,0,0,0.7)",
+    "glow-green": "0 0 40px rgba(0,106,78,0.35)",
+    "glow-red": "0 0 40px rgba(200,16,46,0.35)"
+  },
+  "motion": {
+    "fast": "180ms cubic-bezier(.2,.8,.2,1)",
+    "base": "320ms cubic-bezier(.2,.8,.2,1)",
+    "slow": "640ms cubic-bezier(.2,.8,.2,1)"
+  }
+}
